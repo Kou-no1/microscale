@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>ミクロスケール ｜ まなびたね</title>
+<style>*{box-sizing:border-box}
+:root{--bg:#07182b;--fg:#f3f9ff;--muted:#b4ccd9;--mint:#70f2d3;--yellow:#ffdc84;--line:#2b5267;--panel:#0e283e;--radius:20px;color-scheme:dark;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans CJK JP",sans-serif;color:var(--fg);background:var(--bg);font-weight:500}
+body{margin:0;background:radial-gradient(ellipse 58% 69% at 50% 40%,#123957 0%,#0a2239 55%,transparent 90%);min-height:100svh;display:flex;flex-direction:column}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(#6992a940 1px,transparent 1.4px) center/26px 26px;mask-image:radial-gradient(ellipse,#000a 20%,#0006 60%,transparent 80%)}
+button,input,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+button{font:inherit;font-weight:700;min-height:48px;min-width:48px;padding:0 18px;border:1px solid var(--line);border-radius:14px;color:var(--fg);background:#143248;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.4;transition:background .15s,border-color .15s,transform .15s}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{cursor:default;opacity:.46}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+button svg:where(:not(#scope)),#hint svg,#pin svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button.quiet{border-color:transparent;background:none;color:var(--muted);font-size:.9rem}
+button.primary{background:var(--mint);color:#092a38;border-color:var(--mint)}
+button.muted{background:#0d2a3d;border-color:#376076;color:#d7f5ff}
+[hidden]{display:none!important}
+h1,h2,h3,h4,p{margin:0}
+svg.library,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+header{background:#07182b99;border-bottom:1px solid #234257}
+.nav,main,footer{width:min(92%,1140px);margin-inline:auto;position:relative}
+.nav,footer,.tools,h1,.kind,.direction,.actions,#hint,#rulerHead,.bar,.row{display:flex;align-items:center}
+.nav,footer,.bar{justify-content:space-between}
+.nav{height:76px;gap:12px}
+h1{gap:12px;font-size:1.42rem;letter-spacing:.06em;font-weight:800}
+h1 svg{width:44px;height:44px;flex:none;background:#104055;border:1px solid #24687b;border-radius:15px;color:var(--mint)}
+.tools{gap:12px}
+#album{font-size:.94rem;border-radius:25px;background:#0e3145;gap:10px;padding-inline:18px}
+#album svg,#album strong{color:var(--mint)}
+#count{font-size:1rem;font-variant-numeric:tabular-nums}
+main{flex:1;display:flex;flex-direction:column;max-width:1090px}
+.stage{display:grid;grid-template-columns:1fr min(47%,58svh,548px) 1fr;align-items:center;flex:1;gap:2%;padding:24px 0 34px;min-height:360px}
+.optics{position:relative;width:100%;isolation:isolate}
+#lens{display:block;border:0;padding:0;width:100%;aspect-ratio:1;background:none;touch-action:none;position:relative;border-radius:50%;cursor:zoom-in;user-select:none;-webkit-user-select:none;box-shadow:0 0 72px #24c9ce1c,inset 0 0 46px #39cbd11c}
+#scope{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
+#figure{filter:drop-shadow(1px 3px 4px #00101e48)}
+#hint{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);width:max-content;max-width:112%;gap:9px;padding:9px 17px;background:#0d3148;border:1px solid #2b697f;box-shadow:0 5px 18px #0519287a;border-radius:50px;pointer-events:none;font-size:.9rem;color:#def3fc;justify-content:center;text-align:center}
+#hint svg{color:var(--mint);animation:expand 1.4s ease-in-out 3}
+@keyframes expand{50%{transform:scale(1.25)}}
+.card{justify-self:center;width:100%;max-width:250px;min-width:0;padding-left:3%}
+.kind{gap:12px;color:var(--muted);font-size:.94rem;margin-bottom:16px}
+.kind span:first-child{font-weight:700;font-size:.78rem;color:var(--mint);padding:4px 10px;background:#0f3a48;border-radius:7px;letter-spacing:.05em}
+#name{font-size:clamp(1.7rem,3.1vw,2.65rem);line-height:1.34;letter-spacing:.015em;word-break:auto-phrase;overflow-wrap:anywhere}
+#name.long{font-size:clamp(1.45rem,2.5vw,2.1rem)}
+rt{font-size:.43em;letter-spacing:.03em}
+#size{color:var(--yellow);font-family:ui-rounded,"Trebuchet MS",Arial,sans-serif;font-weight:700;font-size:clamp(1.6rem,3.1vw,2.5rem);margin:9px 0 26px;white-space:nowrap}
+#size small{font-family:"Noto Sans CJK JP",sans-serif;font-size:.52em;vertical-align:9%}
+#info{border-radius:28px;padding-inline:18px 12px;font-size:.94rem}
+#info svg,.direction svg{width:17px;height:17px;color:var(--mint)}
+.neighbors{display:flex;flex-direction:column;justify-self:center;gap:clamp(20px,4.2svh,48px);position:relative}
+.neighbor{display:flex;flex-direction:column;background:transparent;gap:12px;border:0;font-size:.92rem;padding:0 8px}
+.direction{gap:4px;color:#d3eaf4}
+.sample{border-radius:50%;border:1px solid #446480;width:clamp(76px,11svh,108px);aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(#173f57,#102d46);box-shadow:0 0 0 5px #a6eeff07}
+.sample svg[viewBox^="-"],.tile svg[viewBox^="-"],.pair svg[viewBox^="-"]{width:86%;height:86%;stroke:none}
+.sample svg[viewBox^="-"]{filter:drop-shadow(0 3px 5px #00182280)}
+.controls{position:relative;background:linear-gradient(110deg,#112f45,#0f2940 75%);border:1px solid #28536b;border-radius:27px;padding:14px 24px 0;box-shadow:0 20px 40px #000b151c}
+#rulerHead{justify-content:center;gap:10px;font-size:14px;color:var(--muted);font-weight:700}
+#scaleLabel{color:var(--mint);font:700 20px/1.4 "Trebuchet MS",Arial,sans-serif}
+#ruleText:before{content:"";width:24px;height:8px;display:inline-block;border-inline:2px solid var(--mint);background:linear-gradient(var(--mint),var(--mint)) center/100% 2px no-repeat;margin-right:8px;vertical-align:2px}
+.dock{display:grid;grid-template-columns:80px 1fr 80px;align-items:center;gap:26px;margin:-6px 0 14px}
+.dock button{flex-direction:column;gap:1px;font:700 .94rem/1.4 Arial,sans-serif;border-radius:20px;height:74px;padding:4px;letter-spacing:.01em}
+.dock button svg{width:30px;height:30px;stroke-width:2.5}
+#minus{background:#1e455f;border-color:#41677e}
+#plus{box-shadow:0 4px 0 #39aa9e,0 3px 25px #42eac120}
+.track{position:relative;min-width:0;height:72px}
+.rail{position:absolute;top:12px;right:14px;left:14px;height:32px;pointer-events:none;border-bottom:2px solid #99b8c7}
+#range{appearance:none;-webkit-appearance:none;background:transparent;position:absolute;margin:0;inset:10px 0 auto;width:100%;height:64px;touch-action:pan-y}
+#range::-webkit-slider-thumb{appearance:none;width:28px;height:28px;border-radius:100%;background:var(--mint);box-shadow:0 0 0 5px #6bfed326,0 0 12px #69ffd644;border:4px solid #0f3444;outline:2px solid var(--mint);cursor:grab}
+#range::-moz-range-thumb{width:20px;height:20px;border-radius:100%;background:var(--mint);border:4px solid #0f3444;outline:2px solid var(--mint)}
+#labels span{position:absolute;top:41px;color:#d3e4ec;font:700 .94rem/1.5 Arial,sans-serif;transform:translateX(-50%);white-space:nowrap}
+#pin,#goal{position:absolute;bottom:16px;z-index:1;pointer-events:none}
+#pin{color:var(--yellow);transform:translateX(-5px);background:#0f2b41;border-radius:5px}
+#pin svg{display:block;fill:#ffd56d55}
+#goal{width:11px;height:11px;transform:translateX(-50%) rotate(45deg);background:var(--mint);bottom:-5px;outline:2px solid #103444}
+.picking .dock button{background:#ffdc84;color:#102637;border-color:#ffdc84;box-shadow:none}
+.picking .controls{border-color:#ecc876}
+.picking #scaleLabel{color:var(--yellow)}
+.picking #range::-webkit-slider-thumb{background:var(--yellow);outline-color:var(--yellow)}
+.picking .stage>*:not(#challenge){visibility:hidden}
+#challenge{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;text-align:center}
+#challenge>span{display:grid;place-items:center;width:clamp(96px,22svh,220px);aspect-ratio:1;border-radius:100%;background:radial-gradient(#1e4a60,#102c44);border:1px solid #4c7e95;box-shadow:0 0 0 10px #54abb010}
+#challenge>span svg{width:88%;height:88%}
+#challenge strong{font-size:clamp(18px,3vw,29px);color:#ffdf90}
+#challenge .tip{color:var(--muted);font-size:.96rem}
+.stage{position:relative}
+#size:before{content:"";display:inline-block;margin-right:.36em;height:.64em;border-left:3px solid var(--yellow);border-radius:3px}
+#ruleText:before{transform:rotate(90deg)}
+.picking #ruleText:before{display:none}
+ .picking #minus,.picking #plus{color:#0f2638;background:var(--yellow);border-color:var(--yellow);box-shadow:none}
+.picking .dock button span{font-size:.8rem}
+#range:focus-visible{outline-offset:0;outline-width:2px;border-radius:12px}
+#marks line:nth-child(10n + 1){stroke-width:2.3}
+@media(max-width:740px){#marks line:not(:nth-child(5n + 1)){display:none}}
+#game{border-top:1px solid var(--line);min-height:70px;display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;padding:10px 0}
+#game>p{font-weight:700;line-height:1.85}
+.invite{border:0;background:none;padding:0;gap:12px}
+.invite>svg{color:var(--yellow);fill:#ffdc8438}
+.invite strong{display:flex;align-items:center;gap:6px;color:var(--yellow);font-size:.94rem}
+.invite strong svg{height:16px;width:16px}
+.actions{gap:10px}
+.feedback{flex:1;max-width:450px}
+.feedback p{font-weight:700;margin:3px 0}
+.row{gap:10px;font-size:14px;margin:4px 0}
+.row strong{min-width:80px;text-align:right}
+.bartrack{flex:1;height:9px;border-radius:12px;background:#06192a;overflow:hidden}
+.bartrack span{height:100%;display:block;background:var(--mint);border-radius:12px}
+footer{height:64px;font-size:.86rem;color:#93adbf;letter-spacing:.04em;max-width:1090px;padding-left:6px}
+footer button.quiet{padding-inline:6px;font-size:.88rem}
+dialog{width:min(640px,94vw);max-width:94vw;max-height:86svh;margin:auto;color:var(--fg);border:1px solid #47677d;background:#0f273e;border-radius:22px;padding:0;box-shadow:0 30px 100px #0007;overscroll-behavior:contain}
+dialog::backdrop{background:#010e20c9;backdrop-filter:blur(6px)}
+body:has(dialog[open]){overflow:hidden}
+.bar{position:sticky;top:0;padding:10px 14px 10px 24px;z-index:2;background:#112e46;border-bottom:1px solid var(--line)}
+.bar h2{font-size:1.26rem}
+#close{padding:0;background:#1b425a;border-radius:100%}
+#content{padding:20px 24px 28px;line-height:1.82}
+#content h3{font-size:1.11rem;color:var(--mint)}
+#content p{margin:10px 0 18px}
+#content article{border-top:1px solid #345264;padding:16px 0}
+#content article h4{font-size:1.05rem;margin-bottom:6px}
+#content article p{color:#c8dae6;margin-bottom:6px}
+a,#content strong{color:var(--mint);overflow-wrap:anywhere}
+summary{min-height:56px;padding:12px 0;font-weight:700}
+details{border-top:1px solid var(--line);margin:12px 0}
+.ver{font-size:.85rem;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{min-width:0;position:relative;display:flex;flex-direction:column;padding:9px 5px;line-height:1.6;font-size:.88rem;word-break:auto-phrase;overflow-wrap:anywhere}
+.tile i{color:var(--mint);position:absolute;top:4px;right:5px}
+.tile svg[viewBox^="-"]{height:63px;width:68px}
+#compare{background:#0a2033;border:1px solid #335671;border-radius:16px;padding:15px;margin-bottom:22px}
+.pair{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;margin:14px auto;line-height:1.5}
+.pair .bartrack{margin-top:6px;background:#274459}
+.pair svg[viewBox^="-"]{width:62px;height:62px}
+.units,.shortcuts{display:grid;gap:8px}
+.units div{font-family:monospace;background:#1b3c51;border-radius:9px;padding:6px 12px;overflow-wrap:anywhere}
+@media(hover:hover){
+ button:hover:not(:disabled){background:#234d67;border-color:#70a8c1}
+ button.primary:hover:not(:disabled){background:#a6ffed}
+ .neighbor:hover:not(:disabled),.invite:hover:not(:disabled),#lens:hover:not(:disabled){background:transparent}
+ .neighbor:hover:not(:disabled) .sample{border-color:var(--mint);box-shadow:0 0 20px #78ffcc23}
+ .invite:hover strong{text-decoration:underline}
+}
+@media(max-width:940px){
+ .stage{grid-template-columns:1.2fr min(47%,53svh) .8fr;gap:2%}
+ .dock{gap:16px;grid-template-columns:66px 1fr 66px}
+ .card{padding:0}
+ .kind{gap:7px}
+}
+@media(max-width:740px){
+ .nav,main,footer{width:94%}
+ .nav{height:66px;gap:4px}
+ .nav h1{font-size:clamp(1rem,4.4vw,1.28rem);letter-spacing:0;gap:6px}
+ .nav h1 svg{width:35px;height:35px;border-radius:11px}
+ .tools{gap:5px}
+ .tools span{display:none}
+ #album{padding:0 10px;gap:7px;min-height:48px;border-radius:16px}
+ #album strong{font-size:.875rem}
+ #home{padding:0}
+ .stage{grid-template-columns:1fr min(73%,40svh) 1fr;grid-template-rows:auto 1fr;gap:12px 0;min-height:0;align-content:center;padding:15px 0 32px}
+ .card{grid-column:1/4;display:flex;justify-content:space-between;gap:8px;align-items:center;max-width:none;width:100%;padding:0 8px}
+ .readout{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:baseline}
+ .kind{width:100%;margin:0 0 4px;font-size:.85rem}
+ .kind span:first-child{font-size:.72rem;padding:2px 8px}
+ #name{font-size:clamp(1.3rem,5.6vw,1.7rem)}
+ #name.long{font-size:1.2rem}
+ #size{font-size:1.29rem;margin:0}
+ #info{font-size:.87rem;gap:1px;flex:none;padding:0 6px 0 11px}
+ .optics{grid-row:2;grid-column:2}
+ .neighbors{display:contents}
+ .neighbor{grid-row:2;font-size:.75rem;padding:0;gap:6px;min-width:48px;justify-self:center}
+ #smaller{grid-column:1}
+ #bigger{grid-column:3}
+ .sample{width:clamp(42px,11vw,64px)}
+ .direction{font-size:0;gap:0}
+ .direction svg{height:22px;width:22px}
+ #smaller .direction svg{transform:rotate(180deg)}
+ #hint{font-size:.81rem;padding:6px 10px;bottom:-19px}
+ .controls{padding:10px 10px 0;border-radius:20px}
+ .dock{grid-template-columns:52px 1fr 52px;gap:6px;margin:-6px 0 14px}
+ .dock button{height:62px;border-radius:15px;font-size:.8rem}
+ .dock button svg{width:24px;height:24px}
+ #labels span{font-size:.78rem}
+ #rulerHead{font-size:.81rem}
+ #scaleLabel{font-size:1.11rem}
+ #game{gap:8px;min-height:64px;padding:7px 0}
+ .invite{font-size:.9rem;gap:6px;flex-wrap:wrap}
+ .invite strong{font-size:.86rem;gap:1px}
+ .invite>svg{width:19px}
+ .actions{gap:8px}
+ .actions button{padding-inline:12px;font-size:.92rem}
+ .feedback{flex-basis:100%;padding:0 6px}
+ footer{height:55px}
+ .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ #content{padding:16px 14px}
+ .pair{grid-template-columns:42px 1fr}
+ .pair svg[viewBox^="-"]{height:42px;width:42px}
+ .bar{padding:8px 10px 8px 16px}
+}
+@media(max-width:360px){
+ .nav h1 svg{width:28px;height:28px}
+ .nav h1{font-size:.97rem}
+ .nav #album{padding:0 6px;gap:4px}
+ .card{padding:0}
+ .readout{gap:3px 6px}
+ #size:before{display:none}
+ .stage{grid-template-columns:48px 1fr 48px;padding:9px 0 24px}
+ .controls{padding-inline:7px}
+ .dock{grid-template-columns:48px 1fr 48px;gap:3px}
+ .actions button{font-size:.85rem;padding:0 9px}
+ .invite{font-size:.84rem}
+ #name{font-size:1.14rem}
+ #size{font-size:1.14rem}
+ #hint{font-size:.75rem}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:541px){
+ .nav{height:52px}
+ .nav h1{font-size:1rem}
+ .nav h1 svg{width:30px;height:30px}
+ .stage{display:grid;grid-template-columns:1.3fr min(47%,max(146px,calc(100svh - 233px))) 1fr;grid-template-rows:1fr;min-height:0;padding:8px 0 16px}
+ .card{display:block;grid-column:1;grid-row:1}
+ .optics{grid-column:2;grid-row:1}
+ .kind{margin-bottom:3px}
+ #name,#name.long,#size{font-size:1.25rem;margin:4px 0}
+ #info{min-height:48px}
+ .neighbors{display:flex;flex-direction:row;gap:10px}
+ .neighbor{font-size:0;gap:5px}
+ .sample{width:52px}
+ .direction{font-size:0}
+ .direction svg{width:20px;height:20px}
+ #smaller .direction svg{transform:rotate(180deg)}
+ #hint{font-size:.76rem;padding:4px 8px;bottom:-10px}
+ .controls{padding:6px 14px 0}
+ .dock{margin:-8px 0 9px;grid-template-columns:56px 1fr 56px}
+ .dock button{height:55px;font-size:.79rem}
+ .dock button svg{width:22px;height:22px}
+ #game{min-height:50px;padding:0}
+ #rulerHead{font-size:12px}
+ #scaleLabel{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+@media(min-width:741px) and (min-height:541px) and (max-height:875px){
+.nav{height:64px}
+.stage{grid-template-columns:1fr min(47%,max(290px,calc(100svh - 356px))) 1fr;padding:12px 0 26px;min-height:0}
+footer{height:52px}
+.controls{padding-top:8px}
+#game{min-height:64px;padding:6px 0}
+}
+@media(max-width:740px){
+#challenge{gap:6px}
+#challenge>span{width:min(46vw,22svh)}
+#challenge .tip{font-size:14px}
+#hint{line-height:1.45}
+}
+@media(orientation:landscape) and (max-height:540px) {
+#challenge>span{width:22svh}
+#challenge{gap:4px}
+#challenge .tip{display:none}
+}
+
+@media(orientation:landscape) and (max-height:540px) and (min-width:541px){
+ .stage{padding-block:4px 13px}
+ #rulerHead{margin-bottom:3px}
+ #ruleText:before{width:12px;margin-right:4px}
+ .kind{font-size:13px}
+ #hint{max-width:150%;background:#0d3148}
+ .picking .stage{min-height:128px}
+}
+@media(max-width:740px){
+ .actions button{min-height:48px}
+ #ruleText:before{width:16px}
+ .picking .dock{margin-top:0}
+}
+</style>
+</head>
+<body>
+<svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs id="symbols"></defs></svg>
+<header>
+ <div class="nav">
+  <h1><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"><path d="M10 40h28M24 40v-6M14 34h14a11 11 0 0 0 5-21M12 29h10"/><g transform="rotate(32 24 17)"><rect x="18" y="6" width="12" height="19" rx="2" fill="#12344b"/><path d="M21 2h6M22 29h4"/></g><circle cx="31" cy="15" r="4" fill="#072238"/></g></svg>ミクロスケール</h1>
+  <div class="tools">
+   <button id="home" class="quiet" aria-label="手にもどる"><i data-icon="home"></i><span>手にもどる</span></button>
+   <button id="album"><i data-icon="book"></i><span>みつけた</span><strong id="count">1 / 20</strong></button>
+  </div>
+ </div>
+</header>
+<main>
+ <section class="stage" aria-label="大きさの観察">
+  <div id="challenge" hidden></div>
+  <div class="card">
+   <div class="readout">
+    <div class="kind"><span id="kind">模式図</span><span id="measure"></span></div>
+    <h2 id="name"></h2>
+    <div id="size"></div>
+   </div>
+   <button id="info" class="muted">もっと知る<i data-icon="next"></i></button>
+  </div>
+  <div class="optics">
+   <button id="lens" aria-label="手を拡大する" aria-describedby="live">
+    <svg viewBox="0 0 400 400" id="scope" aria-hidden="true">
+     <defs>
+      <radialGradient id="glass"><stop stop-color="#1a546b"/><stop offset=".58" stop-color="#0f3c53"/><stop offset=".92" stop-color="#0c2e45"/><stop offset="1" stop-color="#153e51"/></radialGradient>
+      <pattern id="squares" width="32" height="32" patternUnits="userSpaceOnUse" x="8" y="8"><path d="M32 0H0V32" stroke="#70d3e0" stroke-opacity=".105" fill="none"/></pattern>
+      <clipPath id="circle"><circle cx="200" cy="200" r="179"/></clipPath>
+     </defs>
+     <g fill="none"><circle cx="200" cy="200" r="198" stroke="#67c4dd" opacity=".3"/>
+     <circle cx="200" cy="200" r="182" stroke="#66ddd9" stroke-opacity=".5" fill="url(#glass)"/>
+     <circle cx="200" cy="200" r="180" fill="url(#squares)"/>
+     <circle cx="200" cy="200" r="149" stroke="#89d7e5" stroke-dasharray="2 6" opacity=".23"/>
+     <path id="ticks" stroke="#7ad1e6" opacity=".63"/>
+     <path d="M200 3v14M200 383v14M3 200h14M383 200h14" stroke="#73ffde" stroke-width="3" stroke-linecap="round"/></g>
+     <g id="specks" clip-path="url(#circle)"></g>
+     <g clip-path="url(#circle)"><use id="figure" width="100" height="100"/></g>
+     <path d="M64 84h8m-4 0v232m-4 0h8" fill="none" stroke="#70f2d3" stroke-width="1.7"/>
+     <path id="dimension" stroke="#ffe087" stroke-width="1.65" stroke-linecap="round" fill="none"/>
+    </svg>
+   </button>
+   <div id="hint"><i data-icon="expand"></i>２本の指で ひろげよう</div>
+  </div>
+  <div class="neighbors">
+   <button id="smaller" class="neighbor"><span class="sample"></span><span class="direction">小さいほうへ<i data-icon="next"></i></span></button>
+   <button id="bigger" class="neighbor"><span class="sample"></span><span class="direction">大きいほうへ<i data-icon="next"></i></span></button>
+  </div>
+ </section>
+ <section class="controls" aria-label="ズームと予想">
+  <div id="rulerHead"><span id="ruleText">ものさし</span><output aria-live="off" id="scaleLabel" for="range"></output></div>
+  <div class="dock">
+   <button id="plus" class="primary" aria-label="10倍にズーム。見る長さを10分の1にする"><i data-icon="plus"></i><span>10倍</span></button>
+   <div class="track">
+    <div class="rail" aria-hidden="true">
+     <svg id="marks" width="100%" height="32"></svg>
+     <div id="labels"></div>
+     <div id="pin" hidden><i data-icon="flag"></i></div>
+     <div id="goal" hidden></div>
+    </div>
+    <input type="range" min="-10" max="0.3010299956639812" step="any" id="range" aria-label="見る長さ。左へ動かすと小さい世界へ">
+   </div>
+   <button id="minus" aria-label="10分の1にひく。見る長さを10倍にする"><i data-icon="minus"></i><span>1/10</span></button>
+  </div>
+  <div id="game"></div>
+ </section>
+ <div class="sr" id="live" role="status" aria-atomic="true"></div>
+</main>
+<footer><span>まなびたね</span><button id="adults" class="quiet"><i data-icon="guide"></i>おとなの方へ</button></footer>
+<dialog id="sheet" aria-labelledby="heading">
+ <div class="bar"><h2 id="heading"></h2><button id="close" class="quiet" aria-label="とじる"><i data-icon="close"></i></button></div>
+ <div id="content"></div>
+</dialog>
+<script>"use strict";
+const DATA=[{"id":"human","name":"おとなの人","measure":"身長","m":1.7,"lo":1.62,"hi":1.807,"note":"30〜49歳の男性1,146人の平均171.6 cmを丸めた例。範囲はこの集団の第5〜第95パーセンタイルです。","tip":"この人の高さは、1円玉を85こならべた長さ！","source":"厚生労働省「平成30年、令和元年国民健康・栄養調査」身長の分布","url":"https://www.mhlw.go.jp/bunya/kenkou/dl/kenkou_eiyou_chousa_tokubetsushuukei_h30-r01.pdf#page=1"},{"id":"hand","name":"おとなの手","measure":"長さ","m":0.18,"lo":0.1506,"hi":0.2037,"note":"手首のしわから中指の先まで。男女530人の実測の最小値と最大値を示し、平均178 mmを約180 mmに丸めました。","tip":"手くびのしわから、中指の先まではどのくらい？","source":"河内まき子、2012『AIST日本人の手の寸法データ』L02","url":"https://www.airc.aist.go.jp/dhrt/hand/data/L.pdf#page=1"},{"id":"ball","name":"ピンポン玉","measure":"直径","m":0.04,"lo":null,"hi":null,"note":"国際卓球連盟の規則で定めるボールの直径です。製造上の許容差は扱っていません。","tip":"まん中のはばは、1円玉を2こならべた長さ！","source":"国際卓球連盟『2026 ITTF Statutes』2.3.1","url":"https://db.ittf.com/sites/default/files/public/2026-02/2026_Statutes_v1_consolidated_clean.pdf#page=39"},{"id":"coin","name":"1円玉","measure":"直径","m":0.02,"lo":null,"hi":null,"note":"日本の1円硬貨の直径は2 cm。公称寸法を用い、摩耗による差は扱っていません。","tip":"5こならべると、ちょうど10 cm。","source":"造幣局さいたま支局「1円玉と背くらべ」","url":"https://www.mint.go.jp/media/2025/03/saitama_tusin250303.pdf#page=11"},{"id":"rice","name":"米つぶ","measure":"長さ","m":0.005,"lo":null,"hi":null,"note":"新潟県の令和元年産「こしいぶき」の玄米の長さ5.03 mmを丸めた値。調査表には個々の粒の範囲はなく、炊いたご飯とは異なります。","tip":"たてに4つぶならべると、1円玉のはばくらい。","source":"新潟県「玄米の長さ、幅、厚みについて」","url":"https://www.pref.niigata.lg.jp/uploaded/attachment/196375.pdf#page=13"},{"id":"seed","name":"アブラナのたね","measure":"直径","m":0.0018,"lo":0.0015,"hi":0.003,"note":"アブラナ（Brassica rapa）の丸い種子の直径。資料の1.5〜3 mmから比較用に1.8 mmを選びました。","tip":"このたねを100こならべたら、おとなの手くらい！","source":"アラスカ大学アンカレッジ校『Brassica rapa』","url":"https://accs.uaa.alaska.edu/wp-content/uploads/Brassica_rapa_BIO_BRRA.pdf#page=1"},{"id":"lead","name":"シャープペンのしん","measure":"太さ","m":0.00056,"lo":0.00055,"hi":0.00058,"note":"「0.5」と表示される芯の実際の直径。JIS S 6005（2019年版）の範囲から、比較用に0.56 mmを選びました。","tip":"このしんの太さは、かみの毛の約8本分。","source":"九州大学附属図書館「九大で買えるシャープペンシル」","url":"https://guides.lib.kyushu-u.ac.jp/stationery/mechanical"},{"id":"sand","name":"すなつぶ","measure":"つぶの大きさ","m":0.0002,"lo":0.000125,"hi":0.00025,"note":"細砂（fine sand）という粒の大きさの区分から、0.2 mmを一例として選びました。範囲はこの区分の境界で、砂全体の分布ではありません。","tip":"このすなを5つぶならべると、約1 mm。","source":"米国地質調査所掲載『Evaluation of Historical Alluvial Channel Crossings』Fine sand","url":"https://webapps.usgs.gov/mrgescp/documents/Alluvial_ChannelFinal.pdf#page=58"},{"id":"paper","name":"紙1まい","measure":"あつさ","m":0.0001,"lo":null,"hi":null,"note":"印刷用のコート紙「イメージコートグロス100」1枚の厚さ。製品仕様の一例で、紙の種類によって変わります。","tip":"この紙を10まい重ねたら、約1 mm。","source":"キヤノン「イメージコートグロス100」用紙仕様","url":"https://canon.jp/biz/product/printer/paper/productlist/satera/~/link.aspx?_id=9396229CCEBF471EA57DAA649EB035F6&_z=z"},{"id":"hair","name":"かみの毛","measure":"太さ","m":0.00007,"lo":0.00005,"hi":0.00007,"note":"米国環境保護庁の比較図が示す毛髪の直径50〜70 μmから、70 μmを選びました。全ての人の毛髪がこの範囲に収まるわけではありません。","tip":"1本の太さは、この紙1まいのあつさよりも小さいよ。","source":"米国環境保護庁『Introduction to Air Quality Concepts and Regulations』比較図","url":"https://www.epa.gov/system/files/documents/2024-04/epa-commmonfun-webinar-1-508.pdf#page=30"},{"id":"white","name":"白血球（はっけっきゅう）","measure":"直径","m":0.0000135,"lo":0.000012,"hi":0.000015,"note":"ヒトの白血球のうち、好中球を血液標本で見た場合。資料の範囲の中点を使用。白血球の種類や標本の作り方で大きさは変わる。","tip":"赤血球とくらべてみよう。どっちが大きい？","source":"テキサスA&M大学『Blood』ヒトの血球の大きさ","url":"https://vetmed.tamu.edu/files/histology-resources/5%20Medical%20School%20Histology%20Basics/PDF/8%20Blood.pdf#page=16"},{"id":"red","name":"赤血球（せっけっきゅう）","measure":"直径","m":0.0000075,"lo":0.0000065,"hi":0.000008,"note":"ヒトの赤血球を正面から見た直径。血液標本の資料にある範囲から、例として7.5 μmを選んだ。","tip":"まん中は、あなに見えてもくぼんでいるだけ！","source":"テキサスA&M大学『Blood』ヒトの血球の大きさ","url":"https://vetmed.tamu.edu/files/histology-resources/5%20Medical%20School%20Histology%20Basics/PDF/8%20Blood.pdf#page=16"},{"id":"yogurt","name":"乳酸菌（にゅうさんきん）","measure":"長さ","m":0.000005,"lo":0.000004,"hi":0.000006,"note":"乳酸菌の一種、ブルガリア菌1個の長い方向。牛乳中の例の中点を使用。幅は約0.8～1 μm。ほかの種類や条件では異なる。","tip":"ヨーグルトをつくる細菌のひとつだよ。","source":"グラスゴー大学 修士論文 2.5.1.1 形態の比較","url":"https://theses.gla.ac.uk/38953/1/199LaTorreRasguidoM.Sc..pdf#page=40"},{"id":"light","name":"緑の光","measure":"波長","m":5.2e-7,"lo":4.9e-7,"hi":5.5e-7,"note":"波の山から次の山までの距離。光の粒の直径ではない。緑とする波長帯は資料によって異なり、ここでは東邦大学の区分の中点を使用。","tip":"波の山から、つぎの山までがひと波だよ。","source":"東邦大学 理学部「可視光線」","url":"https://www.toho-u.ac.jp/sci/biomol/glossary/chem/visible_light.html"},{"id":"rhino","name":"ライノウイルス","measure":"直径","m":3e-8,"lo":2.7e-8,"hi":3e-8,"note":"かぜの原因になるウイルスの一種。総説にある粒子の直径の上端を例に使用。すべてのウイルスに共通のサイズではない。","tip":"乳酸菌より、こんなに小さいよ。","source":"Ganjian ほか（2020）ライノウイルス総説","url":"https://www.frontiersin.org/journals/cellular-and-infection-microbiology/articles/10.3389/fcimb.2020.00277/full"},{"id":"ribosome","name":"リボソーム","measure":"直径","m":2e-8,"lo":1.5e-8,"hi":2.5e-8,"note":"神経細胞の構造を比較する資料にある範囲の中点。リボソームの種類や向きによって寸法が異なる。","tip":"細胞の中で、たんぱく質をつくるよ。","source":"テキサス大学オースティン校 SynapseWeb 第8章","url":"https://synapseweb.clm.utexas.edu/atlas/8-how-small-it"},{"id":"hemoglobin","name":"ヘモグロビン","measure":"直径","m":5.5e-9,"lo":null,"hi":null,"note":"ヒトのヘモグロビン分子の大きさ。表2のヒト由来ヘモグロビンの直径が単一の値なので、範囲は設けていない。","tip":"赤血球の中で、さんそを運ぶよ。","source":"オハイオ州立大学（2012）ヘモグロビンの比較表2","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC3410438/"},{"id":"dna","name":"DNA","measure":"太さ","m":2e-9,"lo":null,"hi":null,"note":"二重らせんを横切る直径。分子を伸ばした長さとは異なる。出典で示した概数を使い、範囲は設けていない。","tip":"ねじれたはしごの横のはばを見てみよう。","source":"大阪大学 ResOU（2018）用語説明「DNA」","url":"https://resou.osaka-u.ac.jp/ja/research/2018/20180119_2"},{"id":"fullerene","name":"フラーレン","measure":"かごの直径","m":7e-10,"lo":null,"hi":null,"note":"C₆₀の向かい合う炭素原子の核どうしの距離。電子の広がりを考えた直径約1 nmとは定義が違うため、この2値で範囲を作らない。","tip":"炭素の原子60こで、サッカーボールの形に！","source":"ミシガン工科大学掲載『Introduction to B–C–N Materials』p.5","url":"https://phy.sites.mtu.edu/yap/wp-content/uploads/2021/04/chapter-1-Intro.pdf#page=5"},{"id":"atom","name":"水素（すいそ）の原子（げんし）","measure":"直径の目安","m":1e-10,"lo":null,"hi":null,"note":"基底状態の水素原子の概念図。ボーア半径約0.0529 nmの2倍を有効数字1桁に丸めた。原子に明確な外縁はなく、モデル上の目安なので範囲は設けない。","tip":"原子のふちは、くっきり決まっていないよ。","source":"スタンフォード大学 Lecture 20「水素原子」","url":"https://dabm.stanford.edu/wp-content/uploads/2021/12/Lecture_20.pdf#page=30"}];
+// s は、レンズの基準線が表す長さ（m）の常用対数。小さな世界へは左に進む。
+const Scale = (() => {
+  const min = -10, max = Math.log10(2);
+  const bound = s => Math.min(max, Math.max(min, s));
+  const pos = s => (bound(s)-min)/(max-min)*100;
+  const meters = s => 10 ** bound(s);
+  const itemScale = x => Math.log10(x.m);
+  const zoom = (s, stops) => bound(s-stops);
+  const pinch = (s, ratio) => zoom(s, Math.log10(ratio));
+  // 基準線の1.31倍まで入る、いちばん大きな対象。正確なジャンプに必要な間隔はテストで確認。
+  const find = (list, s) => list.find(x=>x.m <= 1.31*meters(s)) ?? list.at(-1);
+  const size = (x,s) => 0.58 * x.m / meters(s);
+  const gap = (a,b) => 10 ** Math.abs(a-b);
+  const units = [[1,'m'],[1e-3,'mm'],[1e-6,'μm'],[1e-9,'nm']];
+  function fmt(m,precision=4) {
+    const clean = Number(m.toPrecision(precision));
+    const [factor,unit] = units.find(([factor])=>clean>=factor)||units[3];
+    return Number((clean/factor).toPrecision(precision))+' '+unit;
+  }
+  function exponent(m) {
+    const e=Math.floor(Math.log10(m));
+    return Number((m/10**e).toPrecision(5))+' × 10<sup>'+String(e).replace('-', '−')+'</sup> m';
+  }
+  return {min,max,bound,pos,meters,itemScale,zoom,pinch,find,size,gap,fmt,exponent,units};
+})();
+if(typeof module!=='undefined') module.exports=Scale;
+
+// 独自の模式図。測る向きの両端が 0 と 100 になるようにする。
+// 色・模様と奥行きの表現は認識のための手がかり。写真は使わない。
+const axisX = new Set(['dna','light']);
+const glyph = {
+ home:'M3 10 12 3l9 7v10h-6v-7H9v7H3Z',
+ guide:'M15 20v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4a3.5 3.5 0 0 1 0 6.8M18 13q3 1 3 6',
+ book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
+ flag:'M5 21V4q3-3 7-1t8 0v10q-4 2-8 0t-7 1',
+ next:'m9 5 7 7-7 7',close:'m5 5 14 14M5 19 19 5',plus:'M4 12h16M12 4v16',minus:'M4 12h16',
+ expand:'M4 9V4h5M4 4l6 6m10 5v5h-5m5 0-6-6M17 4a3 3 0 1 0 .01 0M7 14a3 3 0 1 0 .01 0',
+ target:'M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+ check:'m4 12 5 5L20 6',again:'M4 11a8 8 0 1 1 1 6M4 4v7h7'
+};
+const icon = id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyph[id]+'"/></svg>';
+const dots=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const dot=(x,y,r,c,o=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${o}"/>`;
+const orb=(x,y,r,c)=>dot(x,y,r,'url(#'+c+')');
+const path=(d,c)=>`<path d="${d}" fill="${c}"/>`;
+const line=(d,c,w,o=1)=>`<path d="${d}" stroke="${c}" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${w}" opacity="${o}"/>`;
+function gradients(){
+ const colors={
+   pearl:['#fff','#e5f1ef','#7c9cb5'],cell:['#fffeef','#b8d6ff','#768bc2'],purple:['#e4b8ff','#8e5dd4','#4c327e'],
+   gold:['#fff0ac','#c27835','#6f3926'],grain:['#fff9da','#f6d797','#c68744'],silver:['#fcffff','#cadadf','#7595af'],
+   aqua:['#dfffe9','#53dfca','#147f96'],blue:['#d5f5ff','#70afea','#245491'],pink:['#ffe3e0','#fa7587','#8f265a'],
+   ruby:['#ffb9ab','#d44c55','#832445'],ink:['#91a7c1','#364255','#172030'],graphite:['#738295','#425064','#1d2939']
+ };
+ let g=Object.entries(colors).map(([id,c])=>`<radialGradient id="${id}" cx=".32" cy=".23" r=".79"><stop stop-color="${c[0]}"/><stop offset=".64" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`).join('');
+ const ramps={
+ skin:['#ffac76','#ffddb0','#ffbd86','#f89068','#d55c48'],skin2:['#fff0ce','#ffd99d','#ffab77','#f5885b'],
+ strand:['#321926','#945039','#ebad68','#a15d3d','#613229','#321728','#71382b'],
+ paperTone:['#f4f5ed','#c9dde7','#e0e7ed','#b0c8d5'],rod:['#202634','#8b99a6','#37465a','#131d2a','#425869'],
+ microbe:['#1b8b8a','#9affde','#44d7b7','#0d7b83']
+ };
+ for(const [id,cols] of Object.entries(ramps))g+=`<linearGradient id="${id}" x2="${id==='skin'||id==='skin2'?'.9':'0'}" y2="${id==='skin'?'.4':'1'}">${cols.map((c,i)=>'<stop offset="'+i/(cols.length-1)+'" stop-color="'+c+'"/>').join('')}</linearGradient>`;
+ return g+`<radialGradient id="disk"><stop stop-color="#ffa995"/><stop offset=".36" stop-color="#ec5e59"/><stop offset=".68" stop-color="#b52945"/><stop offset=".87" stop-color="#ff7465"/><stop offset="1" stop-color="#af263b"/></radialGradient>
+ <radialGradient id="cloud"><stop stop-color="#f7ffff"/><stop offset=".12" stop-color="#b0fafa"/><stop offset=".42" stop-color="#54e5fd" stop-opacity=".6"/><stop offset=".8" stop-color="#43b8ed" stop-opacity=".2"/><stop offset="1" stop-color="#6cc1ff" stop-opacity="0"/></radialGradient>`;
+}
+function palm(){
+ const outline='M35 100Q35 96 30 91Q23 86 18 75L5 51C2 45 8 42 13 46Q19 49 24 59Q27 63 28 57L20 20C18 11 28 9 31 16L40 44Q41 46 42 43L40 7C39.5 -2 51 -3 52 6L55 42Q56 44 57 42L61 12C62 3 73 5 72 14L69 46Q69 49 71 47L80 26C83 18 92 22 90 30L82 57Q81 66 79 74Q76 84 70 91Q67 95 68 100Z';
+ return path(outline,'url(#skin)')+
+  '<clipPath id="inside"><path d="'+outline+'"/></clipPath><g clip-path="url(#inside)">'+
+  path('M4 45Q8 43 12 49L29 74Q24 73 18 64L5 51ZM20 14L24 12 34 47Q29 44 27 39ZM40 2L45 0 46.5 42Q43 37 42 32ZM62 7L67 6 62 40 60 40ZM84 21L87 20 75 53 72 52Z','#ffe0b2')+
+  path('M52 6L55 43Q54 50 49 46Q52 37 50 6M31 15L40 44Q41 50 36 48L35 40ZM72 10L69 45L64 47L66 34ZM91 26L87 26L77 54Q75 80 65 88L64 95L34 96L35 101H89Z','#ed8864')+
+  path('M28 61Q42 56 58 62Q74 67 72 73Q68 88 55 90Q41 90 28 77Z','url(#skin2)')+
+  line('M27 59Q46 62 47 84M37 67Q48 55 70 58M71 54Q54 48 36 53M39 93Q51 96 64 93','#c9664b',1.3,.69)+
+  line('M31 73Q33 79 40 82M52 64Q59 61 66 62M24 20L26 28M44 8L44.4 19M65 12L64 20M83 27L81 32','#fff6d5',1.65,.74)+
+  line('M26 29l4-1m-2 6 4-1m13-9h4m-4 4h4m13-2 4 1m-4 3 4 1m12 7 4 2M14 59l5-3','#c56047',1.1,.54)+'</g>'+
+  line(outline,'#ffdda1',.45,.65);
+}
+// C60 は正二十面体の各辺の三等分点を結び、奥の線を先に描く。
+function cage(){
+ const v=[],p=(1+Math.sqrt(5))/2;
+ for(const i of [-1,1])for(const j of [-p,p])v.push([0,i,j],[i,j,0],[j,0,i]);
+ const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+ const pts=v.flatMap(a=>v.filter(b=>Math.abs(dist(a,b)-2)<1e-5).map(b=>a.map((x,i)=>(x*2+b[i])/3)));
+ const r=Math.hypot(...pts[0]);
+ const plot=pts.map(([x,y,z])=>[50+50*x/r,50+50*y/r,z]);
+ const edges=[];
+ pts.forEach((a,i)=>pts.slice(0,i).forEach((b,j)=>{
+  if(dist(a,b)<.67)edges.push([plot[i],plot[j]]);
+ }));
+ const links=back=>edges.filter(([a,b])=>(a[2]+b[2]<0)===back).map(([a,b])=>line('M'+a.slice(0,2)+'L'+b.slice(0,2),back?'#517495':'#a0cbe5',1.4)).join('');
+ return dot(50,50,50,'#183151')+links(true)+links(false)+plot.sort((a,b)=>a[2]-b[2]).map(([x,y,z])=>orb(x,y,z<0?1.3:3,z<0?'graphite':'silver')).join('');
+}
+function makeArt(){
+ const grain=dots(92,i=>{let t=i*2.4,r=46*Math.sqrt(i/92);return dot(50+r*Math.cos(t),50+r*Math.sin(t),.35+i%5*.24,'#50396d',.26)});
+ const dna=dots(16,i=>{
+  const y=-28+10*i,x=46*Math.cos((y-50)*Math.PI/85);
+  return line('M'+(50-x)+' '+y+'h'+2*x,i%2?'#fff0a8':'#ffbd78',3.6);
+ });
+ const wave=(s)=>Array.from({length:171},(_,i)=>(i?'L':'M')+(50+s*46*Math.cos((i-85)*Math.PI/85))+' '+(i-35)).join('');
+ const images={
+ hand:palm(),
+ human:`<g stroke-linecap="round" stroke-linejoin="round">${line('M39 22L33 47M61 22L67 47','#edab79',6)}${line('M39 23L35 39M61 23L65 39','#2ab5ad',8)}${line('M41 97H45V50M59 97H55V50','#f5f6dd',6)}${line('M43 92L43 68L45 48H55L57 68L57 92','#294569',10)}${path('M39 19Q50 14 61 19L63 51H37Z','#54dfbd')}${path('M39 19L45 17Q50 25 55 17L61 19L60 24L39 47Z','#96f2dc')}${dot(50,9,7,'#ffbe8b')}${path('M42 10Q40 0 49 0T57 11L54 5L44 8Z','#3e2c35')}</g>`,
+ ball:orb(50,50,50,'pearl')+line('M8 24Q30 76 97 65','#7298aa',.6,.32),
+ coin:orb(50,50,50,'silver')+dot(50,50,46,'#82949a')+orb(50,50,44,'silver')+line('M40 35L52 24V73M38 74H66','#6a8190',8)+line('M39 34L51 23V72M37 73H65','#ebf3f7',6),
+ rice:path('M47 0C10 1 21 103 54 100S85 0 47 0','url(#grain)')+line('M41 10Q27 36 41 68','#fff8d4',5)+path('M61 98Q54 78 74 72Q73 93 61 98','#c79446'),
+ seed:orb(50,50,50,'gold')+grain+path('M68 39Q75 31 80 42Q92 67 68 78Q51 82 63 71Q76 63 68 39','#613c29')+line('M63 37Q65 56 53 68','#e3a35e',3),
+ lead:'<rect x="-16" width="132" height="100" rx="8" fill="url(#rod)"/><ellipse cx="109" cy="50" rx="14" ry="49" fill="url(#graphite)"/>'+line('M-11 20H92','#edefff',1,.6),
+ sand:path('M28 10L54 0L78 14L94 42L86 80L68 100L33 95L4 60L8 24Z','url(#grain)')+path('M8 24L54 0L38 28L4 60Z','#fff6cc')+path('M38 28L78 14L94 42L74 65Z','#ffdf91')+path('M4 60L41 72L68 100L33 95Z','#ba7543')+path('M41 72L74 65L86 80L68 100Z','#db9454'),
+ paper:'<rect x="-13" y="0" width="126" height="100" fill="url(#paperTone)" rx="2"/>'+dots(77,i=>line('M'+(i*7%112-9)+' '+(i*27%96+2)+'l'+(4+i%13)+' '+(i%7-3),i%2?'#7b9da8':'white',.68,.55)),
+ hair:'<rect x="-17" width="134" height="100" rx="5" fill="url(#strand)"/>'+dots(7,i=>line('M'+(i*20-14)+' 1q14 16 8 28t0 32t-7 38','#351728',1.1,.55))+dots(18,i=>line('M-16 '+(i*5+4)+'h130','#ffdda6',.32,.44)),
+ white:orb(50,50,50,'cell')+grain+line('M29 35Q12 58 39 65T66 38','#6946a1',6)+orb(29,35,16,'purple')+orb(43,66,17,'purple')+orb(68,41,17,'purple'),
+ red:orb(50,50,50,'disk')+line('M8 46Q12 18 39 10','#ffb9af',4,.66)+line('M32 55Q37 69 54 67','#983551',3,.55),
+ yogurt:'<rect x="40" width="20" height="100" rx="10" fill="url(#aqua)"/>'+dots(20,i=>dot(45+(i*3)%10,8+i*4,.6+i%3*.63,'#135e6b',.58))+line('M44 10V83','#d9ffea',1.5,.68),
+ light:line('M-15 48H115','#ebffff',.75,.6)+line('M-16 37Q-8 20 0 20C21 20 29 76 50 76S79 20 100 20Q108 20 116 37','#9cf780',5)+dot(0,20,3,'#fff')+dot(100,20,3,'#fff'),
+ rhino:orb(50,50,50,'gold')+dots(76,i=>{const t=i*2.399,r=45*Math.sqrt(i/76);return orb(50+r*Math.cos(t),50+r*Math.sin(t),5.1,'grain')}),
+ ribosome:orb(32,37,29,'purple')+orb(63,35,35,'purple')+orb(48,65,22,'purple')+orb(26,71,21,'aqua')+orb(48,77,23,'aqua')+orb(75,69,19,'aqua'),
+ hemoglobin:orb(29,30,28,'ruby')+orb(71,28,28,'pink')+orb(70,71,27,'ruby')+orb(31,71,29,'pink')+dots(4,i=>line('M'+(12+i%2*40)+' '+(31+Math.floor(i/2)*41)+'q14-25 20-3t14 4','#ffd6b6',3,.7)),
+ dna:dna+line(wave(1),'#59f4df',8)+line(wave(-1),'#669dfb',8)+line(wave(-1),'#b8daff',2)+line(wave(1),'#c4ffdf',2),
+ fullerene:cage(),
+ atom:orb(50,50,50,'cloud')+dots(530,i=>{const r=50*(i/530)**1.5,a=i*2.4;return dot(50+Math.cos(a)*r,50+Math.sin(a)*r,.38,'white',.7-r*.012)})
+ };
+ return gradients()+Object.entries(images).map(([id,body])=>`<symbol overflow="visible" id="art-${id}" viewBox="0 0 100 100">${body}</symbol>`).join('');
+}
+function thumb(id){
+ return '<svg viewBox="-23 -23 146 146" aria-hidden="true"><use href="#art-'+id+'" width="100" height="100"/></svg>';
+}
+
+const $=id=>document.getElementById(id);
+const byId=id=>DATA.find(x=>x.id===id);
+const {min,max,fmt,itemScale,meters,bound,pos}=Scale;
+const simple=x=>x.name.replace(/（.+?）/g,'');
+const ruby=x=>x.name.replace(/([一-龠]+)（(.+?)）/g,'<ruby>$1<rt>$2</rt></ruby>');
+const nice=n=>Number(n.toPrecision(3)).toLocaleString('ja-JP',{maximumSignificantDigits:3});
+const key='manabitane-s08-micro-v1', tasks=['hair','red','yogurt','rhino','atom','rice','dna','hand','light','sand'];
+let s=itemScale(byId('hand')), seen=new Set(), saved=true, fresh=true;
+let lastRead=null;
+let current,phase='explore',taskNo=0,guess=s,previous=null;
+let pending=0,frame=0,dest=s,expiry=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function readLocal(){
+ try{
+  const raw=localStorage.getItem(key);
+  lastRead=raw;
+  if(raw===null)return;
+  const x=JSON.parse(raw);
+  if(x?.schemaVersion!==1 || !Number.isFinite(x.s) || x.s!==bound(x.s) ||
+    !Array.isArray(x.seen) || !x.seen.every(id=>byId(id)))throw Error();
+  seen=new Set(x.seen);s=x.s;fresh=false;
+ }catch{saved=false}
+}
+function remember(){
+ clearTimeout(pending);
+ if(!saved)return;
+ try{
+   // 他のタブが変更した記録、読めない記録、将来版の記録を上書きしない。
+   if(localStorage.getItem(key)!==lastRead){saved=false;return}
+   const raw=JSON.stringify({schemaVersion:1,seen:[...seen],s});
+   if(raw!==lastRead){localStorage.setItem(key,raw);lastRead=raw}
+ }catch{saved=false}
+}
+function init(){
+ readLocal();
+ if(!location.hash.startsWith('#at=') && !fresh)$('hint').innerHTML=icon('again')+'つづきから';
+ const start=byId(location.hash.slice(4));
+ if(location.hash.startsWith('#at=')&&start){s=itemScale(start);fresh=false;$('hint').hidden=true;}
+ dest=s;
+ $('symbols').innerHTML=makeArt();
+ document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
+ $('ticks').setAttribute('d',dots(120,i=>{
+   const a=Math.PI*i/60,k=i%5===0?184:189;
+   return 'M'+(200+k*Math.cos(a))+','+(200+k*Math.sin(a))+'L'+(200+195*Math.cos(a))+','+(200+195*Math.sin(a));
+ }));
+ $('specks').innerHTML=dots(77,i=>dot(i*173%400,i*i*43%399,.6+(i%5)*.44,'#b7fcff',.08+(i%7)/32));
+ $('marks').innerHTML=dots(104,i=>{
+   const x=pos(min+i/10)+'%';
+   return `<line x1="${x}" x2="${x}" y1="${i%10===0?0:(i%5===0?10:15)}" y2="29"
+     stroke="${i%10===0?'#a0dfed':'#56839a'}" stroke-width="${i%10===0?2:1}"/>`;
+ });
+ $('labels').innerHTML=[-9,-6,-3,0].map(exp=>`<span style="left:${pos(exp)}%">${fmt(10**exp)}</span>`).join('');
+ render();game();
+ if(!fresh)expiry=setTimeout(()=>{$('hint').hidden=true},1750);
+}
+function say(msg){$('live').textContent=msg}
+function hideHint(){clearTimeout(expiry);$('hint').hidden=true}
+function indicate(msg){
+ clearTimeout(expiry);$('hint').hidden=false;$('hint').textContent=msg;
+ expiry=setTimeout(()=>{$('hint').hidden=true},3000);
+}
+function dimension(id,d) {
+ // 両端を示す独立した寸法線。縦の図と横の図を分ける。
+ const width={human:.26,hand:.5,rice:.33,yogurt:.12,paper:.69,hair:.72,lead:.7,atom:.42};
+ const low=200-d/2, hi=200+d/2;
+ if(axisX.has(id)){
+   const y=id==='light'?200-d*.30:200;
+   return `M${low} ${y-6}v12m0 -6h${d}m0 -6v12`;
+ }
+ const offset=Math.min((width[id]??.5)*d+14,Math.sqrt(175**2-(d/2)**2)-7);
+ const x=200+offset;
+ return `M${x-6} ${low}h12m-6 0V${hi}m-6 0h12`;
+}
+function neighbor(btn,obj,label){
+ btn.disabled=!obj;
+ btn.querySelector('.sample').innerHTML=obj?thumb(obj.id):icon('minus');
+ btn.setAttribute('aria-label',obj?label+'、'+simple(obj):'ここがはし');
+}
+function markSeen(){
+ if(phase==='guess')return;
+ seen.add(current.id);
+ $('count').textContent=seen.size+' / '+DATA.length;
+ clearTimeout(pending);pending=setTimeout(remember,200);
+}
+function render(moving=false){
+ const obj=Scale.find(DATA,s), changed=obj!==current;
+ if(changed){
+   current=obj;
+   const index=DATA.indexOf(current);
+   $('name').innerHTML=ruby(obj);
+   $('name').classList.toggle('long',simple(obj).length>6);
+   $('kind').textContent=['atom','light','fullerene'].includes(obj.id)?'概念図':'模式図';
+   $('measure').textContent=obj.measure;
+   $('size').innerHTML='<small>約</small> '+fmt(obj.m);
+   $('figure').setAttribute('href','#art-'+obj.id);
+   $('lens').setAttribute('aria-label',simple(obj)+'をズーム。'+obj.measure+'は約'+fmt(obj.m));
+   neighbor($('smaller'),DATA[index+1],'小さいほうへ');
+   neighbor($('bigger'),DATA[index-1],'大きいほうへ');
+ }
+ const d=400*Scale.size(obj,s);
+ $('figure').setAttribute('transform',`translate(${200-d/2} ${200-d/2}) scale(${d/100})`);
+ $('dimension').setAttribute('d',dimension(obj.id,d));
+
+ updateRail();
+ if(!moving){
+   markSeen();
+   say(simple(obj)+'、'+obj.measure+'は約'+fmt(obj.m)+'。ものさしは'+fmt(meters(s)));
+ }
+}
+function updateRail(){
+ const picking=phase==='guess', z=picking?guess:s;
+ const label=fmt(meters(z),3),source=$('range');
+ source.value=z;
+ source.setAttribute('aria-label',picking?'予想の旗。左ほど小さい':'見る長さ。左へ動かすと小さい世界へ');
+ source.setAttribute('aria-valuetext',label);
+ $('ruleText').textContent=picking?'予想の旗':'ものさし';
+ $('scaleLabel').textContent=label;
+ $('plus').disabled=z<=min+1e-10;
+ $('minus').disabled=z>=max-1e-10;
+ $('plus').setAttribute('aria-label',picking?'予想の長さを10分の1にする':'10倍にズーム。見る長さを10分の1にする');
+ $('minus').setAttribute('aria-label',picking?'予想の長さを10倍にする':'10分の1にひく。見る長さを10倍にする');
+ $('pin').hidden=phase==='explore';
+ $('goal').hidden=phase!=='result';
+ $('pin').style.left=pos(guess)+'%';
+ $('goal').style.left=pos(itemScale(byId(tasks[taskNo])))+'%';
+}
+function halt(){
+ cancelAnimationFrame(frame);frame=0;dest=s;
+}
+function go(z,animate=false,moving=false){
+ hideHint();
+ if(!Number.isFinite(z))return;
+ z=bound(z);
+ if(phase==='guess'){guess=z;updateRail();return}
+ if(phase==='result'){phase='explore';game()}
+ const from=s;
+ halt();dest=z;
+ const finish=()=>{
+   s=dest;frame=0;render(moving);
+   if(moving)return;
+   if(phase==='result')return;
+   if(current.id==='rhino')indicate('ふつうの光のけんび鏡では 形が見えないよ');
+   else if(from>-6&&s<=-6)indicate('1 mm の1000分の1が 1 μm！');
+   else if(from>-9&&s<=-9)indicate('1 μm の1000分の1が 1 nm！');
+ };
+ if(!animate||reduced.matches||Math.abs(from-z)<.08){finish();return}
+ const t0=performance.now(),duration=Math.min(440,170+Math.abs(z-from)*100);
+ function run(t){
+   const u=Math.min(1,Math.max(0,(t-t0)/duration));
+   if(u===1){finish();return}
+   s=from+(z-from)*u*(2-u);render(true);
+   frame=requestAnimationFrame(run);
+ }
+ frame=requestAnimationFrame(run);
+}
+function step(stops){go(Scale.zoom(phase==='guess'?guess:dest,stops),true)}
+function jump(x){
+ if(!x)return;
+ if(phase==='guess'){phase='explore';game()}
+ go(itemScale(x),true);
+}
+function neighborStep(n){jump(DATA[DATA.indexOf(Scale.find(DATA,dest))+n])}
+$('plus').onclick=()=>step(1);
+$('minus').onclick=()=>step(-1);
+$('home').onclick=()=>jump(byId('hand'));
+$('smaller').onclick=()=>neighborStep(1);
+$('bigger').onclick=()=>neighborStep(-1);
+$('range').oninput=e=>go(Number(e.currentTarget.value),false,true);
+$('range').onchange=e=>go(Number(e.currentTarget.value));
+$('range').onkeydown=e=>{
+ const deltas={ArrowLeft:-.02,ArrowRight:.02,ArrowDown:-.02,ArrowUp:.02,PageUp:1,PageDown:-1};
+ const z=phase==='guess'?guess:dest;
+ if(Object.hasOwn(deltas,e.key)){e.preventDefault();go(z+deltas[e.key])}
+};
+document.addEventListener('keydown',e=>{
+ if($('sheet').open||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==='+'||e.key==='='){step(1);e.preventDefault()}
+ if(e.key==='-'){step(-1);e.preventDefault()}
+ if(e.key==='Escape'&&phase!=='explore'){phase='explore';game();$('range').focus()}
+});
+const pointers=new Map();
+let moved=false, anchor;
+const lens=$('lens');
+function distance(){const [a,b]=[...pointers.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
+lens.onpointerdown=e=>{
+ if(e.button!==0||phase==='guess')return;
+ if(!pointers.size)moved=false;
+ lens.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){halt();moved=true;anchor={s,d:Math.max(1,distance())}}
+};
+lens.onpointermove=e=>{
+ if(!pointers.has(e.pointerId))return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size!==2)return;
+ go(Scale.pinch(anchor.s,Math.max(1,distance())/anchor.d),false,true);
+};
+lens.onpointerup=lens.onlostpointercapture=lens.onpointercancel=e=>{
+ if(!pointers.delete(e.pointerId))return;
+ if(moved&&pointers.size===1)go(s);
+ if(pointers.size===2)anchor={s,d:Math.max(1,distance())};
+};
+lens.onclick=e=>{
+ if(e.detail&&moved)return;
+ step(s<=min+1e-10?-1:1);
+};
+lens.addEventListener('wheel',e=>{
+ if(e.ctrlKey&&e.deltaY!==0){e.preventDefault();go(s+Math.sign(e.deltaY)*.15)}
+},{passive:false});
+window.addEventListener('pagehide',remember);
+function comparison(a,b){
+ const r=Math.max(a,b), row=(label,n,c)=>{
+    const w=n/r;
+    return `<div class="row"><b>${label}</b><div class="bartrack"><span style="width:${w*100}%;background:${c}"></span></div><strong>${fmt(n,3)}</strong></div>`;
+ };
+ return row('予想',a,'var(--yellow)')+row('目安',b,'var(--mint)');
+}
+function initialGuess(){
+ const exact=itemScale(byId(tasks[taskNo]));
+ return Math.abs(exact-s)>.4?s:bound(exact+(exact<-5?2:-2));
+}
+function game(){
+ const x=byId(tasks[taskNo]),picking=phase==='guess';
+ document.body.classList.toggle('picking',picking);
+ $('challenge').hidden=!picking;
+ if(picking){
+   $('challenge').innerHTML='<span>'+thumb(x.id)+'</span><strong>'+ruby(x)+'の'+x.measure+'は？</strong><div class="tip">左ほど 小さく、右ほど 大きく</div>';
+   say(simple(x)+'の'+x.measure+'を予想しよう');
+ }
+ $('range').setAttribute('aria-describedby',picking?'challenge':'live');
+ $('plus').querySelector('span').textContent=picking?'小さく':'10倍';
+ $('minus').querySelector('span').textContent=picking?'大きく':'1/10';
+ for(const b of ['lens','info','album','bigger','smaller'])$(b).inert=picking;
+ let html;
+ if(phase==='explore'){
+   html=`<button class="invite" data-do="try">${icon('flag')}<span>${ruby(x)}は どのへん？</span><strong>予想する ${icon('next')}</strong></button>`;
+ }else if(picking){
+   html=`<p>ものさしに 旗をおこう</p><div class="actions"><button data-do="end">やめる</button><button class="primary" data-do="check">たしかめる</button></div>`;
+ }else{
+   const diff=Scale.gap(guess,itemScale(x));
+   const result=diff<1.005?'ぴったり！':diff<1.1?'とても近い！':(guess>itemScale(x)?'予想が大きい':'予想が小さい');
+   const score=diff<1.1?'':'（約'+nice(diff)+'倍）';
+   const hint=previous!==null&&diff<previous?'近づいた！ ': '';
+   const sub=x.id==='rhino'?'ふつうの光のけんび鏡では、形まで見えないよ。':'';
+   html=`<div class="feedback"><p>${hint}${result}${score}</p>${comparison(meters(guess),x.m)}${sub?'<p>'+sub+'</p>':''}</div>
+   <div class="actions"><button data-do="end">おわる</button><button data-do="again">もう１回</button><button data-do="next" class="primary">つぎへ</button></div>`;
+   previous=diff;
+ }
+ $('game').innerHTML=html;updateRail();
+}
+$('game').onclick=e=>{
+ const act=e.target.closest('button')?.dataset.do;if(!act)return;
+ halt();hideHint();
+ if(act==='try'||act==='again'){
+   if(act==='try'){guess=initialGuess();previous=null}
+   phase='guess';game();$('range').focus();say(simple(byId(tasks[taskNo]))+'の大きさを予想しよう');
+ }else if(act==='check'){
+   phase='explore';go(itemScale(byId(tasks[taskNo])));hideHint();
+   phase='result';game();say($('game').innerText);$('game').querySelector('[data-do=again]').focus();
+ }else{
+   if(act==='next')taskNo=(taskNo+1)%tasks.length;
+   previous=null;
+   if(act==='next'){guess=initialGuess();phase='guess';game();$('range').focus();say(simple(byId(tasks[taskNo]))+'の大きさを予想しよう')}
+   else{phase='explore';game();$('game').querySelector('button').focus()}
+ }
+};
+function modal(title,body){
+ $('heading').textContent=title;
+ $('content').innerHTML=body;
+ $('sheet').showModal();$('sheet').scrollTop=0;
+}
+$('close').onclick=()=>$('sheet').close();
+$('sheet').onclick=e=>{const r=$('sheet').getBoundingClientRect();if(e.target===$('sheet')&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))$('sheet').close()};
+function tile(x,attr){
+ return `<button class="tile" ${attr}="${x.id}">${thumb(x.id)}<span>${ruby(x)}</span>${seen.has(x.id)?'<i role="img" aria-label="見つけた">'+icon('check')+'</i>':''}</button>`;
+}
+$('album').onclick=()=>modal('みつけた　'+seen.size+' / 20','<div class="tiles">'+DATA.map(x=>tile(x,'data-jump')).join('')+'</div>');
+const other={human:'hand',hand:'coin',coin:'rice',ball:'coin',rice:'seed',seed:'sand',lead:'hair',sand:'hair',paper:'hair',hair:'red',white:'red',red:'yogurt',yogurt:'rhino',light:'rhino',rhino:'yogurt',ribosome:'dna',hemoglobin:'dna',dna:'atom',fullerene:'atom',atom:'dna'};
+let inspecting;
+function pair(a,b){
+ const [big,small]=a.m>b.m?[a,b]:[b,a],ratio=big.m/small.m;
+ const bars=[big,small].map(x=>`<div class="pair">${thumb(x.id)}<div><strong>${ruby(x)}</strong>　${x.measure}　約${fmt(x.m)}<div class="bartrack"><span style="width:${100*x.m/big.m}%"></span></div></div></div>`).join('');
+ const sub=ratio>140?'<p>小さいほうの線は、短すぎて見えないことがあるよ。</p>':'';
+ $('compare').innerHTML=`<h3>棒の長さで くらべる</h3>${bars}
+ <p>上の長さは、下の長さの<strong>約${nice(ratio)}倍</strong>。</p>${sub}
+ <button class="muted" data-jump="${b.id}">${simple(b)}へ ${icon('next')}</button>`;
+}
+$('info').onclick=()=>{
+ halt();const x=current;inspecting=x;
+ const micro=x.id==='rhino'?'<p>ふつうの光のけんび鏡では、形までは見えないよ。</p>':'';
+ modal(simple(x),`<p class="tip">${x.tip}</p>${micro}<div id="compare"></div>
+   <details><summary>くらべるものをかえる</summary><div class="tiles">${DATA.filter(v=>v!==x).map(v=>tile(v,'data-pair')).join('')}</div></details>
+   <details><summary>単位をかえてみる</summary>
+    <p>1 mm の1000分の1が 1 μm（マイクロメートル）。<br>1 μm の1000分の1が 1 nm（ナノメートル）。</p>
+    <div class="units">${Scale.units.map(([f,u])=>'<div>'+Number((x.m/f).toPrecision(6)).toLocaleString('ja-JP',{maximumFractionDigits:13})+' '+u+'</div>').join('')}</div>
+    <p>指数で表すと　${Scale.exponent(x.m)}</p></details>
+   <button class="muted" data-jump="${x.id}">${icon('target')} この大きさに合わせる</button>`);
+ pair(x,byId(other[x.id]));
+};
+$('content').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.jump){$('sheet').close();jump(byId(b.dataset.jump))}
+ if(b.dataset.pair){
+  pair(inspecting,byId(b.dataset.pair));
+  b.closest('details').open=false;
+  $('compare').querySelector('button').focus();$('sheet').scrollTop=0;
+ }
+};
+$('adults').onclick=()=>{
+ const items=DATA.map(x=>`<article><h4>${simple(x)}　${x.measure}　約${fmt(x.m)}</h4>
+ <div>${x.lo===null?'単一の目安・規格値':fmt(x.lo,6)+' ～ '+fmt(x.hi,6)}</div>
+ <p>${x.note}</p><a href="${x.url}" rel="noopener noreferrer" target="_blank">${x.source} ↗</a></article>`).join('');
+ modal('おとなの方へ',`<h3>1目盛り進むと、どうなる？</h3>
+ <p>＋で見る長さが10分の1になり、同じものは10倍に拡大されます。両端では残りの範囲だけ動きます。タップや2本指でもズームできます。丸い小窓を押すと、隣の対象の大きさに合わせます。</p>
+ <p>黄色い線は対象の寸法です。水色の基準線（レンズ外径の58％）が、ものさしに表示される長さです。絵と名前が切り替わったら別の対象です。中に入っている関係を表しません。</p>
+ <p>見つけたものは、本のボタンから選べます。「もっと知る」の棒は同一縮尺です。小窓と一覧の絵は識別用で、縮尺が異なります。予想は代表値と比べます。両者の長さがほぼ同じ場合は「ぴったり！」と表示します。</p>
+ <details><summary>家庭での観察と授業の例</summary>
+ <p>紙を10枚重ね、ものさしで測りましょう。1枚なら何mmでしょう。予想した髪の太さと比べ、ルーペで紙の断面と抜けた髪を観察します。</p>
+ <p>45分の例　身近な物を予想する5分 → ものさしを動かす10分 → 紙と髪を比べる10分 → 細菌とウイルスの長さを比べる10分 → 単位をかえて説明する10分。</p>
+ <p>以下は授業の入口の例です。学年・単元は目安です。</p>
+ <div class="shortcuts"><button data-jump="paper">小学校　長さと小数</button><button data-jump="red">中学校　細胞の観察</button><button data-jump="atom">高校　指数と対数</button></div></details>
+ <details><summary>図・ものさしの考え方と出典</summary>
+ <p>すべて独自の模式図または概念図です。顕微鏡写真は試料の像を記録したものです。ここでは比較のために色や細部を簡略化しました。通常の光学顕微鏡の横方向の分解能は約200 nmが目安です。小さな点の検出と形を見分けることは区別します。</p>
+ <p><a href="https://www.microscope.healthcare.nikon.com/en_EU/applications/life-sciences/nano-scale-imaging" target="_blank" rel="noopener noreferrer">Nikon　光学顕微鏡の分解能 ↗</a>　<a href="https://www.bipm.org/en/committees/cg/cgpm/11-1960/resolution-12" target="_blank" rel="noopener noreferrer">BIPM　SI接頭語 ↗</a></p>
+ <p>確認日　2026年12月27日。各例の範囲は統計上の区間や規格などで意味が異なります。</p>${items}</details>
+ <details><summary>操作と記録</summary><p>Tabで移動し、EnterやSpaceで決定します。＋と−で1目盛り、ものさしでは左右キーで微調整、PageUpとPageDownで1目盛り移動します。Escで画面を閉じられます。</p>
+ <p>${saved?'見つけた対象と最後に見た位置をこのブラウザーに保存します。':'保存が使えないため、この画面だけで遊べます。既存の記録は上書きしません。'} 氏名や答えは記録しません。外部の出典を開くときだけ各サイトへ移動します。</p></details>
+ <p class="ver">まなびたね　ミクロスケール v0.1.0　内部試作</p>`);
+};
+init();
+</script>
+</body>
+</html>
