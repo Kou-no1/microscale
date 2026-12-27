@@ -6,7 +6,7 @@ const ruby=x=>x.name.replace(/([一-龠]+)（(.+?)）/g,'<ruby>$1<rt>$2</rt></ru
 const nice=n=>Number(n.toPrecision(3)).toLocaleString('ja-JP',{maximumSignificantDigits:3});
 const key='manabitane-s08-micro-v1', tasks=['hair','red','yogurt','rhino','atom','rice','dna','hand','light','sand'];
 let s=itemScale(byId('hand')), seen=new Set(), saved=true, fresh=true;
-let lastRead=null;
+let lastRead=null, settled=s, viewport;
 let current,phase='explore',taskNo=0,guess=s,previous=null;
 let pending=0,frame=0,dest=s,expiry=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -27,7 +27,7 @@ function remember(){
  try{
    // 他のタブが変更した記録、読めない記録、将来版の記録を上書きしない。
    if(localStorage.getItem(key)!==lastRead){saved=false;return}
-   const raw=JSON.stringify({schemaVersion:1,seen:[...seen],s});
+   const raw=JSON.stringify({schemaVersion:1,seen:[...seen],s:settled});
    if(raw!==lastRead){localStorage.setItem(key,raw);lastRead=raw}
  }catch{saved=false}
 }
@@ -39,11 +39,7 @@ function init(){
  dest=s;
  $('symbols').innerHTML=makeArt();
  document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
- $('ticks').setAttribute('d',dots(120,i=>{
-   const a=Math.PI*i/60,k=i%5===0?184:189;
-   return 'M'+(200+k*Math.cos(a))+','+(200+k*Math.sin(a))+'L'+(200+195*Math.cos(a))+','+(200+195*Math.sin(a));
- }));
- $('specks').innerHTML=dots(77,i=>dot(i*173%400,i*i*43%399,.6+(i%5)*.44,'#b7fcff',.08+(i%7)/32));
+ viewport=makeViewport(DATA,$('scope'),simple);
  $('marks').innerHTML=dots(104,i=>{
    const x=pos(min+i/10)+'%';
    return `<line x1="${x}" x2="${x}" y1="${i%10===0?0:(i%5===0?10:15)}" y2="29"
@@ -59,27 +55,16 @@ function indicate(msg){
  clearTimeout(expiry);$('hint').hidden=false;$('hint').textContent=msg;
  expiry=setTimeout(()=>{$('hint').hidden=true},3000);
 }
-function dimension(id,d) {
- // 両端を示す独立した寸法線。縦の図と横の図を分ける。
- const width={human:.26,hand:.5,rice:.33,yogurt:.12,paper:.69,hair:.72,lead:.7,atom:.42};
- const low=200-d/2, hi=200+d/2;
- if(axisX.has(id)){
-   const y=id==='light'?200-d*.30:200;
-   return `M${low} ${y-6}v12m0 -6h${d}m0 -6v12`;
- }
- const offset=Math.min((width[id]??.5)*d+14,Math.sqrt(175**2-(d/2)**2)-7);
- const x=200+offset;
- return `M${x-6} ${low}h12m-6 0V${hi}m-6 0h12`;
-}
 function neighbor(btn,obj,label){
  btn.disabled=!obj;
- btn.querySelector('.sample').innerHTML=obj?thumb(obj.id):icon('minus');
  btn.setAttribute('aria-label',obj?label+'、'+simple(obj):'ここがはし');
 }
 function markSeen(){
  if(phase==='guess')return;
+ settled=s;
  seen.add(current.id);
  $('count').textContent=seen.size+' / '+DATA.length;
+ $('album').setAttribute('aria-label','みつけたもの、'+DATA.length+'個のうち'+seen.size+'個');
  clearTimeout(pending);pending=setTimeout(remember,200);
 }
 function render(moving=false){
@@ -92,19 +77,15 @@ function render(moving=false){
    $('kind').textContent=['atom','light','fullerene'].includes(obj.id)?'概念図':'模式図';
    $('measure').textContent=obj.measure;
    $('size').innerHTML='<small>約</small> '+fmt(obj.m);
-   $('figure').setAttribute('href','#art-'+obj.id);
    $('lens').setAttribute('aria-label',simple(obj)+'をズーム。'+obj.measure+'は約'+fmt(obj.m));
    neighbor($('smaller'),DATA[index+1],'小さいほうへ');
    neighbor($('bigger'),DATA[index-1],'大きいほうへ');
  }
- const d=400*Scale.size(obj,s);
- $('figure').setAttribute('transform',`translate(${200-d/2} ${200-d/2}) scale(${d/100})`);
- $('dimension').setAttribute('d',dimension(obj.id,d));
-
+ viewport.draw(s,DATA.indexOf(obj),reduced.matches);
  updateRail();
  if(!moving){
    markSeen();
-   say(simple(obj)+'、'+obj.measure+'は約'+fmt(obj.m)+'。ものさしは'+fmt(meters(s)));
+   say(simple(obj)+'、'+obj.measure+'は約'+fmt(obj.m)+'。ものさしは'+fmt(meters(s))+'。'+viewport.describe());
  }
 }
 function updateRail(){
@@ -133,22 +114,24 @@ function go(z,animate=false,moving=false){
  z=bound(z);
  if(phase==='guess'){guess=z;updateRail();return}
  if(phase==='result'){phase='explore';game()}
- const from=s;
+ const from=s, prior=settled;
  halt();dest=z;
  const finish=()=>{
    s=dest;frame=0;render(moving);
    if(moving)return;
    if(phase==='result')return;
    if(current.id==='rhino')indicate('ふつうの光のけんび鏡では 形が見えないよ');
-   else if(from>-6&&s<=-6)indicate('1 mm の1000分の1が 1 μm！');
-   else if(from>-9&&s<=-9)indicate('1 μm の1000分の1が 1 nm！');
+   else if(prior>-9&&s<=-9)indicate('1 μm の1000分の1が 1 nm！');
+   else if(prior>-6&&s<=-6)indicate('1 mm の1000分の1が 1 μm！');
  };
  if(!animate||reduced.matches||Math.abs(from-z)<.08){finish();return}
- const t0=performance.now(),duration=Math.min(440,170+Math.abs(z-from)*100);
+ // 1目盛りの中でも複数の対象が通る。単位の切り替えを追える時間を確保する。
+ const t0=performance.now(),duration=Math.min(2400,320+Math.abs(z-from)*580);
  function run(t){
    const u=Math.min(1,Math.max(0,(t-t0)/duration));
    if(u===1){finish();return}
-   s=from+(z-from)*u*(2-u);render(true);
+   if(reduced.matches){finish();return}
+   s=from+(z-from)*u*u*(3-2*u);render(true);
    frame=requestAnimationFrame(run);
  }
  frame=requestAnimationFrame(run);
@@ -179,29 +162,43 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&phase!=='explore'){phase='explore';game();$('range').focus()}
 });
 const pointers=new Map();
-let moved=false, anchor;
+let moved=false, anchor, drag;
 const lens=$('lens');
 function distance(){const [a,b]=[...pointers.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
 lens.onpointerdown=e=>{
  if(e.button!==0||phase==='guess')return;
- if(!pointers.size)moved=false;
+ if(!pointers.size){
+   // 押してから動かすまでの間にカメラだけが進まないよう、その場で受け取る。
+   halt();
+   moved=false;
+   drag={s,x:e.clientX,span:Math.max(110,lens.clientWidth*.42)};
+ }
  lens.setPointerCapture(e.pointerId);
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pointers.size===2){halt();moved=true;anchor={s,d:Math.max(1,distance())}}
+ if(pointers.size===2){halt();drag=null;moved=true;anchor={s,d:Math.max(1,distance())}}
 };
 lens.onpointermove=e=>{
  if(!pointers.has(e.pointerId))return;
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===1 && drag){
+   const dx=e.clientX-drag.x;
+   if(!moved && Math.abs(dx)<5)return;
+   moved=true;
+   go(drag.s-dx/drag.span,false,true);
+   return;
+ }
  if(pointers.size!==2)return;
  go(Scale.pinch(anchor.s,Math.max(1,distance())/anchor.d),false,true);
 };
 lens.onpointerup=lens.onlostpointercapture=lens.onpointercancel=e=>{
  if(!pointers.delete(e.pointerId))return;
- if(moved&&pointers.size===1)go(s);
+ if(moved&&pointers.size===0)go(s);
  if(pointers.size===2)anchor={s,d:Math.max(1,distance())};
 };
 lens.onclick=e=>{
  if(e.detail&&moved)return;
+ const target=e.detail?viewport.hit(e.clientX,e.clientY):null;
+ if(target && target!==current){jump(target);return}
  step(s<=min+1e-10?-1:1);
 };
 lens.addEventListener('wheel',e=>{
@@ -265,6 +262,7 @@ $('game').onclick=e=>{
  }
 };
 function modal(title,body){
+ halt();
  $('heading').textContent=title;
  $('content').innerHTML=body;
  $('sheet').showModal();$('sheet').scrollTop=0;
@@ -311,9 +309,9 @@ $('adults').onclick=()=>{
  <div>${x.lo===null?'単一の目安・規格値':fmt(x.lo,6)+' ～ '+fmt(x.hi,6)}</div>
  <p>${x.note}</p><a href="${x.url}" rel="noopener noreferrer" target="_blank">${x.source} ↗</a></article>`).join('');
  modal('おとなの方へ',`<h3>1目盛り進むと、どうなる？</h3>
- <p>＋で見る長さが10分の1になり、同じものは10倍に拡大されます。両端では残りの範囲だけ動きます。タップや2本指でもズームできます。丸い小窓を押すと、隣の対象の大きさに合わせます。</p>
- <p>黄色い線は対象の寸法です。水色の基準線（レンズ外径の58％）が、ものさしに表示される長さです。絵と名前が切り替わったら別の対象です。中に入っている関係を表しません。</p>
- <p>見つけたものは、本のボタンから選べます。「もっと知る」の棒は同一縮尺です。小窓と一覧の絵は識別用で、縮尺が異なります。予想は代表値と比べます。両者の長さがほぼ同じ場合は「ぴったり！」と表示します。</p>
+ <p>＋で見る長さが10分の1になり、同じものは10倍に拡大されます。両端では残りの範囲だけ動きます。タップや2本指でもズームできます。左右の矢印は隣の対象へ移ります。横にドラッグすると連続して移動でき、別の絵を押すとその大きさに合わせます。</p>
+ <p>観察台に並ぶ絵はすべて同じ縮尺です。黄色の実線は選んだ対象の寸法、上の水色の破線はものさしの長さです。比べるのは太さや直径など、指定した向きの長さです。背景の格子や絵の間隔に実際の距離の意味はありません。画面より大きな絵は端で切り取り、測る長さが1画素未満の絵は省きます。</p>
+ <p>見つけたものは、本のボタンから選べます。「もっと知る」の棒は同一縮尺です。図鑑や棒の横の絵は識別用で、縮尺が異なります。予想は代表値と比べます。両者の長さがほぼ同じ場合は「ぴったり！」と表示します。</p>
  <details><summary>家庭での観察と授業の例</summary>
  <p>紙を10枚重ね、ものさしで測りましょう。1枚なら何mmでしょう。予想した髪の太さと比べ、ルーペで紙の断面と抜けた髪を観察します。</p>
  <p>45分の例　身近な物を予想する5分 → ものさしを動かす10分 → 紙と髪を比べる10分 → 細菌とウイルスの長さを比べる10分 → 単位をかえて説明する10分。</p>
@@ -325,6 +323,6 @@ $('adults').onclick=()=>{
  <p>確認日　2026年12月27日。各例の範囲は統計上の区間や規格などで意味が異なります。</p>${items}</details>
  <details><summary>操作と記録</summary><p>Tabで移動し、EnterやSpaceで決定します。＋と−で1目盛り、ものさしでは左右キーで微調整、PageUpとPageDownで1目盛り移動します。Escで画面を閉じられます。</p>
  <p>${saved?'見つけた対象と最後に見た位置をこのブラウザーに保存します。':'保存が使えないため、この画面だけで遊べます。既存の記録は上書きしません。'} 氏名や答えは記録しません。外部の出典を開くときだけ各サイトへ移動します。</p></details>
- <p class="ver">まなびたね　ミクロスケール v0.1.0　内部試作</p>`);
+ <p class="ver">まなびたね　ミクロスケール v0.2.0　内部試作</p>`);
 };
 init();
